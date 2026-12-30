@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>I.M.G Gaming</title>
+<meta name="claude:search" content="A game portal website called I.M.G Gaming with a grid of games that open full screen, a slide-out settings panel, a background store bought with coins, achievements and a coin top-up window. It works in English, Arabic and Russian, light and dark, on phones, tablets and desktops.">
+<meta name="description" content="Play 3D web games on I.M.G Gaming.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="home">
+
+<header>
+  <div class="top">
+    <button class="round profile" id="profileBtn" data-label="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/></svg></button>
+    <button class="round theme" id="themeBtn" data-label="theme"><svg viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 7a5 5 0 0 1 0 10z" fill="#fde047" stroke="none"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg></button>
+    <div class="langbox">
+      <button class="round lang" id="langBtn" data-label="language" aria-haspopup="true" aria-expanded="false" aria-controls="langMenu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
+      <ul class="langmenu" id="langMenu" hidden>
+        <li><button data-lang="ru" lang="ru">Русский</button></li>
+        <li><button data-lang="en" lang="en">English</button></li>
+        <li><button data-lang="ar" lang="ar" dir="rtl">العربية</button></li>
+      </ul>
+    </div>
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" autocomplete="off"></label>
+    <div class="logo">I.M.G GAMING</div>
+  </div>
+</header>
+
+<main>
+  <section id="home">
+    <div class="stats">
+      <div class="stat">
+        <span class="label" data-t="players"></span><b id="statPlayers">—</b>
+      </div>
+      <div class="stat">
+        <span class="label" data-t="myLevel"></span><b id="hudLevel">1</b>
+        <div class="xp" role="progressbar" id="xpBar" aria-valuemin="0"><i id="xpFill"></i></div>
+      </div>
+      <button class="stat" data-open="topup">
+        <span class="label" data-t="myCoins"></span><b><i class="coin"></i> <span id="hudCoins">0</span></b>
+        <span class="sr" data-t="topUp"></span>
+      </button>
+    </div>
+    <div class="daily" id="checkBanner" hidden>
+      <span class="gift" aria-hidden="true">🎁</span>
+      <div><b data-t="rewardReady"></b><small id="dayLabel"></small></div>
+      <button id="checkBtn" data-t="claim"></button>
+    </div>
+    <p class="boost" id="boost" role="status" hidden></p>
+    <div class="games" id="gameGrid"></div>
+  </section>
+
+  <section id="store" hidden>
+    <div class="seg">
+      <button id="tabStore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4z" fill="currentColor"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span data-t="store"></span></button>
+      <button id="tabMine" data-t="mine"></button>
+    </div>
+    <p class="wallet"><i class="coin"></i><b class="balance"></b><button class="link" data-open="topup" data-t="topUp"></button></p>
+    <div class="cats" id="cats"></div>
+    <div class="shop" id="shopGrid"></div>
+  </section>
+
+  <section id="achievements" class="narrow" hidden>
+    <div class="seg">
+      <button id="tabAwards" data-t="achievements"></button>
+      <button id="tabBoard" data-t="leaderboard"></button>
+    </div>
+    <div id="awardsPane">
+      <div class="panel">
+        <i class="coin big"></i><div><p data-t="yourCoins"></p><b class="balance big"></b></div>
+        <button class="btn" data-open="topup" data-t="topUp"></button>
+      </div>
+      <h2 data-t="daily"></h2><div id="dailyList"></div>
+      <h2 data-t="weekly"></h2><div id="weeklyList"></div>
+      <h2 data-t="monthly"></h2><div id="monthlyList"></div>
+      <h2><span data-t="achievements"></span> <small class="muted" id="awardCount"></small></h2><div id="awardList"></div>
+    </div>
+    <div id="boardPane" hidden>
+      <div class="panel" id="joinPanel" hidden><div><p data-t="joinNote"></p><b class="username"></b></div><button class="btn" id="joinBtn" data-t="joinBoard"></button></div>
+      <p class="muted" id="boardNote"></p>
+      <ol class="board" id="boardList"></ol>
+    </div>
+  </section>
+</main>
+
+<nav><ul>
+  <li><button id="setBtn" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" fill="#f59e0b"><path d="M10 2h4l.6 2.8 1.7.7 2.4-1.6 2.8 2.8-1.6 2.4.7 1.7 2.8.6v4l-2.8.6-.7 1.7 1.6 2.4-2.8 2.8-2.4-1.6-1.7.7L14 22h-4l-.6-2.8-1.7-.7-2.4 1.6-2.8-2.8 1.6-2.4-.7-1.7L.6 14v-4l2.8-.6.7-1.7-1.6-2.4 2.8-2.8 2.4 1.6 1.7-.7z"/><circle cx="12" cy="12" r="3.6" fill="#fff"/></svg><span data-t="settings"></span></button></li>
+  <li><button id="searchBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="7" fill="#67e8f9"/><path d="m15.5 15.5 5.5 5.5"/></svg><span data-t="search"></span></button></li>
+  <li><button data-go="home"><svg viewBox="0 0 24 24" fill="#93c5fd" stroke="#2563eb" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 3l9 8v10H3z"/><path d="M9.5 21v-6h5v6" fill="#fff"/></svg><span data-t="home"></span></button></li>
+  <li><button data-go="store"><svg viewBox="0 0 24 24" fill="#a855f7"><path d="M4 3h16l2 6a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0z"/><path d="M4 13h16v8h-5v-5H9v5H4z"/></svg><span data-t="store"></span></button></li>
+  <li><button data-go="achievements"><svg viewBox="0 0 24 24" fill="#f5b50a"><path d="M7 3h10v2h4v2c0 3-2 5-4.3 5.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1a5 5 0 0 1-3.7-2.6C5 12 3 10 3 7V5h4zM5 7c0 1.5.8 2.7 2 3.2V7zm14 0h-2v3.2c1.2-.5 2-1.7 2-3.2z"/></svg><span data-t="achievements"></span></button></li>
+</ul></nav>
+
+<!-- Settings drawer -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-labelledby="setTitle">
+  <div class="dhead">
+    <svg viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true"><path d="M10 2h4l.6 2.8 1.7.7 2.4-1.6 2.8 2.8-1.6 2.4.7 1.7 2.8.6v4l-2.8.6-.7 1.7 1.6 2.4-2.8 2.8-2.4-1.6-1.7.7L14 22h-4l-.6-2.8-1.7-.7-2.4 1.6-2.8-2.8 1.6-2.4-.7-1.7L.6 14v-4l2.8-.6.7-1.7-1.6-2.4 2.8-2.8 2.4 1.6 1.7-.7z"/><circle cx="12" cy="12" r="3.6" fill="#fff"/></svg>
+    <h2 id="setTitle" data-t="settings"></h2>
+    <button class="x" id="setClose" data-label="close">×</button>
+  </div>
+  <div class="dbody">
+    <h3><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5" fill="#3b82f6"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="#3b82f6"/></svg><span data-t="account"></span></h3>
+    <div class="row username"></div>
+    <div class="uid" hidden><span data-t="userId"></span> <code class="shortid"></code> <button class="link copy" data-t="copy"></button></div>
+    <button class="small" data-open="profile" data-t="manage"></button>
+
+    <h3><svg viewBox="0 0 24 24"><path d="M2 8h5l6-5v18l-6-5H2z" fill="#f97316"/><path d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round"/></svg><span data-t="audio"></span></h3>
+    <label class="row"><span data-t="sfx"></span><input type="checkbox" role="switch" class="sw" data-pref="sfx"></label>
+    <label class="row"><span data-t="volume"></span><input type="range" id="vol" min="0" max="100"></label>
+
+    <h3><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" fill="#8b5cf6"/><rect x="5" y="6" width="14" height="8" fill="#93c5fd"/><path d="M8 21h8l-2-4h-4z" fill="#64748b"/></svg><span data-t="graphics"></span></h3>
+    <label class="row"><span data-t="quality"></span><select id="quality"><option value="high" data-t="high"></option><option value="medium" data-t="medium"></option><option value="low" data-t="low"></option></select></label>
+    <label class="row"><span data-t="fpsLabel"></span><input type="checkbox" role="switch" class="sw" data-pref="fpsOn"></label>
+
+    <h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#38bdf8"/><path d="M2 12h20M12 2c4 4 4 16 0 20M12 2c-4 4-4 16 0 20" fill="none" stroke="#fff" stroke-width="1.5"/></svg><span data-t="language"></span></h3>
+    <label class="row"><span data-t="defLang"></span><select id="langSel"><option value="ru">Русский</option><option value="en">English</option><option value="ar">العربية</option></select></label>
+
+    <h3><svg viewBox="0 0 24 24"><path d="M5 17v-6a7 7 0 0 1 14 0v6l2 2H3z" fill="#f59e0b"/><circle cx="12" cy="21" r="2" fill="#f59e0b"/></svg><span data-t="notif"></span></h3>
+    <label class="row"><span data-t="alerts"></span><input type="checkbox" role="switch" class="sw" data-pref="alerts"></label>
+    <label class="row"><span data-t="invites"></span><input type="checkbox" role="switch" class="sw" data-pref="invites"></label>
+
+    <h3><svg viewBox="0 0 24 24"><rect x="1" y="6" width="22" height="13" rx="6" fill="#7c3aed"/><path d="M7 9v6M4 12h6" stroke="#fff" stroke-width="2"/><circle cx="16" cy="11" r="1.5" fill="#fff"/><circle cx="19" cy="14" r="1.5" fill="#fff"/></svg><span data-t="controls"></span></h3>
+    <details><summary data-t="keys"></summary><p data-t="keysHelp"></p></details>
+
+    <h3><svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#94a3b8" stroke-width="2.5"/><rect x="4" y="10" width="16" height="12" rx="2" fill="#f59e0b"/></svg><span data-t="privacy"></span></h3>
+    <label class="row"><span data-t="pub"></span><input type="checkbox" role="switch" class="sw" id="pubSw"></label>
+  </div>
+  <div class="dfoot"><button class="out" id="authBtn"></button></div>
+</aside>
+
+<!-- Profile and sign in -->
+<dialog id="profile" aria-labelledby="profTitle">
+  <div class="mhead"><h2 id="profTitle" data-t="profile"></h2><button class="x" data-close data-label="close">×</button></div>
+  <div class="mbody">
+    <div class="whocard">
+      <span class="avatar" id="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.5" fill="#fff"/><path d="M4 22c0-5 3.6-7.5 8-7.5s8 2.5 8 7.5z" fill="#fff"/></svg></span>
+      <div><b class="username"></b> <em class="mtitle" id="masterTitle" hidden></em><small id="xpLine"></small></div>
+    </div>
+    <form id="nameForm" class="field"><label for="pname" data-t="player"></label><div class="inline"><input id="pname" maxlength="24" autocomplete="nickname"><button class="btn" data-t="saveBtn"></button></div></form>
+    <div id="signedIn" hidden>
+      <p class="muted" id="userEmail"></p>
+      <div class="idbox"><span data-t="userId"></span><code class="shortid"></code><button class="small copy" data-t="copy"></button></div>
+      <div class="inline spread"><span><i class="coin"></i> <b class="balance"></b></span><button class="btn" data-open="topup" data-t="topUp"></button></div>
+      <button class="out" id="signOut" data-t="signOut"></button>
+    </div>
+    <div id="signedOut">
+      <p class="muted" data-t="guestNote"></p>
+      <form id="authForm">
+        <label class="field"><span data-t="email"></span><input type="email" id="email" required autocomplete="email"></label>
+        <label class="field"><span data-t="password"></span><input type="password" id="password" required minlength="6" autocomplete="current-password"></label>
+        <button class="btn wide" value="in" data-t="signIn"></button>
+        <button class="btn alt wide" value="up" data-t="signUp"></button>
+      </form>
+      <button class="btn google wide" id="googleBtn" data-t="google"></button>
+      <button class="link" id="forgot" data-t="forgot"></button>
+    </div>
+    <form id="newPassForm" hidden>
+      <label class="field"><span data-t="newPass"></span><input type="password" id="newPass" required minlength="6" autocomplete="new-password"></label>
+      <button class="btn wide" data-t="saveBtn"></button>
+    </form>
+    <p class="msg" id="authMsg" role="status"></p>
+  </div>
+</dialog>
+
+<!-- Top up -->
+<dialog id="topup" aria-labelledby="topTitle">
+  <div class="mhead"><h2 id="topTitle" data-t="topUpTitle"></h2><button class="x" data-close data-label="close">×</button></div>
+  <div class="mbody">
+    <div id="topGuest"><p data-t="topGuest"></p><button class="btn wide" data-open="profile" data-t="signIn"></button></div>
+    <div id="topUser" hidden>
+      <div class="idbox"><span data-t="userId"></span><code class="shortid"></code><button class="small copy" data-t="copy"></button></div>
+      <div class="packs" id="packs"></div>
+      <ol><li data-t="step1"></li><li data-t="step2"></li><li data-t="step3"></li></ol>
+      <a class="btn wide" id="donate" target="_blank" rel="noopener" data-t="openSocia"></a>
+      <p class="muted" data-t="topNote"></p>
+      <div class="inline spread"><span><i class="coin"></i> <b class="balance"></b></span><button class="small" id="refreshBtn" data-t="refresh"></button></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Full-screen game player -->
+<div class="player" id="player" hidden role="dialog" aria-modal="true" aria-labelledby="playTitle">
+  <div class="pbar"><button class="small" id="back"></button><b id="playTitle"></b><button class="small" id="full" data-t="fullscreen"></button></div>
+  <div class="frame" id="frame"></div>
+</div>
+
+<div id="toast" role="status" hidden></div>
+<div id="fps" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/account.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
