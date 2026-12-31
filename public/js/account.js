@@ -134,6 +134,19 @@ window.Account = (() => {
     return run;
   }
 
+  // Signing in to a new account moves the guest's progress into it (the database checks and caps it).
+  let moved = false;
+  async function importGuest() {
+    const used = guest.coins || guest.xp || guest.checkin_total || guest.games_played.length || guest.owned_backgrounds.length || guest.display_name;
+    if (!profile || profile.guest_imported_at || !used) return;
+    const run = queue.then(() => sb.rpc('import_guest', { p: guest }));
+    queue = run.catch(() => {});
+    const { data: row, error } = await run.catch(e => ({ error: e }));
+    if (error) { console.error('Guest progress not moved.', error.message); return; }
+    profile = row;
+    if (row.guest_imported_at) { guest = blank(); saveGuest(); moved = true; }
+  }
+
   async function setUser(next) {
     if ((next && next.id) === (user && user.id)) return false;
     user = next;
@@ -141,6 +154,7 @@ window.Account = (() => {
     if (channel) { sb.removeChannel(channel); channel = null; }
     if (user) {
       await load();
+      await importGuest();
       // Live balance: a top-up appears as soon as the webhook credits it.
       channel = sb.channel('me')
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
@@ -174,6 +188,7 @@ window.Account = (() => {
     boosted: () => boosted(data()),
     data,
     refresh: load,
+    takeMoved() { const was = moved; moved = false; return was; },   // true once, right after a move
 
     async init(onChange, onAuth) {
       listener = onChange;

@@ -112,6 +112,6 @@ Find the row in the `donations` table, then in the SQL Editor:
 - Coins, XP, purchases and achievements of signed-in players are changed only by database functions.
   The server cannot see inside a game, so a determined player can fake play time (within the daily cap)
   or claim the theme and language achievements without doing them. That affects the leaderboard too.
-- Guest progress lives in the browser, can be edited by the guest, and is never moved into an account.
-  Guests cannot join the leaderboard.
+- Guest progress lives in the browser and can be edited by the guest. It moves into a new account once, at first
+  sign-in, with caps (coins + background prices up to 5,000, XP up to 20,000). Guests cannot join the leaderboard.
 - "Friend Invites" is a saved switch only; there is no friends system yet.

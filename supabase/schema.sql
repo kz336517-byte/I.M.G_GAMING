@@ -588,6 +588,112 @@ grant execute on function
 grant execute on function public.leaderboard(), public.player_count() to anon, authenticated;
 grant execute on function public.credit_donation(text, text, numeric, text, jsonb) to service_role;
 
+-- ---------- Guest progress moves into a new account, once ----------
+-- Guest data lives in the player's browser and can be edited there, so every number is checked and capped:
+-- coins + background prices up to 5,000, XP up to 20,000. No coins are paid for achievements during the move.
+alter table public.profiles add column if not exists guest_imported_at timestamptz;
+
+create or replace function public.guest_int(p jsonb, p_key text, p_max integer) returns integer
+language sql immutable set search_path = '' as $$
+  select case when p ->> p_key ~ '^[0-9]{1,9}$' then least((p ->> p_key)::integer, p_max) else 0 end
+$$;
+
+create or replace function public.guest_list(p jsonb, p_key text) returns text[]
+language sql immutable set search_path = '' as $$
+  select coalesce(array(select distinct x from jsonb_array_elements_text(
+    case when jsonb_typeof(p -> p_key) = 'array' then p -> p_key else '[]'::jsonb end) x), '{}')
+$$;
+
+create or replace function public.import_guest(p jsonb) returns public.profiles
+language plpgsql security definer set search_path = '' as $$
+declare
+  me     public.profiles := public.my_row();
+  today  date := (now() at time zone 'utc')::date;
+  budget integer := 5000;   -- coins and bought backgrounds together
+  src    jsonb := p -> 'daily_claims';
+  claims jsonb := '{}';
+  b      record;
+  r      public.challenge_rules;
+  equip  text;
+  pname  text := left(btrim(coalesce(p ->> 'display_name', '')), 24);
+begin
+  -- Only an account that has not been used yet, and only once.
+  if me.guest_imported_at is not null or me.checkin_total > 0 or me.play_minutes > 0
+     or cardinality(me.owned_backgrounds) > 0 then return me; end if;
+
+  me.checkin_total := public.guest_int(p, 'checkin_total', 60);
+  me.last_checkin  := case p ->> 'last_checkin' when today::text then today when (today - 1)::text then today - 1 end;
+  me.checkin_streak := case when me.last_checkin is null then 0
+                            else least(public.guest_int(p, 'checkin_streak', 60), me.checkin_total) end;
+  me.play_minutes  := public.guest_int(p, 'play_minutes', 1200);
+  if p ->> 'minutes_day' = today::text then
+    me.minutes_day := today;
+    me.minutes_today := public.guest_int(p, 'minutes_today', 120);
+  end if;
+  me.games_played := array(select distinct g from unnest(me.games_played || public.guest_list(p, 'games_played')) g
+                           where g ~ '^[a-z0-9-]{1,40}$' limit 20);
+
+  for b in select id, case when unlock_day <= me.checkin_total then 0 else price end as cost
+             from public.backgrounds where id = any (public.guest_list(p, 'owned_backgrounds'))
+            order by 2, 1 loop
+    continue when b.cost is null or b.cost > budget;
+    budget := budget - b.cost;
+    me.owned_backgrounds := array_append(me.owned_backgrounds, b.id);
+  end loop;
+  equip := case when p ->> 'equipped_background' = any (me.owned_backgrounds) then p ->> 'equipped_background' end;
+
+  me.coins := greatest(me.coins, public.guest_int(p, 'coins', budget));
+  me.xp    := greatest(me.xp, public.guest_int(p, 'xp', 20000));
+  me.level := public.level_for(me.xp);
+
+  -- Challenges the guest was already paid for must not pay again.
+  if jsonb_typeof(src) = 'object' then
+    for r in select * from public.challenge_rules loop
+      if src ->> r.id ~ '^[0-9W-]{7,10}$' then claims := claims || jsonb_build_object(r.id, src ->> r.id); end if;
+    end loop;
+    if src ->> 'week' ~ '^[0-9]{4}-W[0-9]{2}$' then
+      claims := claims || jsonb_build_object('week', src ->> 'week',
+        'week_minutes', public.guest_int(src, 'week_minutes', 10080), 'week_days', public.guest_int(src, 'week_days', 7));
+    end if;
+    if src ->> 'month' ~ '^[0-9]{4}-[0-9]{2}$' then
+      claims := claims || jsonb_build_object('month', src ->> 'month',
+        'month_minutes', public.guest_int(src, 'month_minutes', 44640), 'month_days', public.guest_int(src, 'month_days', 31));
+    end if;
+    me.daily_claims := claims;
+  end if;
+
+  -- A running XP boost, at most one hour.
+  if p ->> 'boost_kind' = 'xp' and p ->> 'boost_mult' in ('2', '4')
+     and p ->> 'boost_until' ~ '^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?Z$'
+     and (p ->> 'boost_until')::timestamptz > now() then
+    me.boost_kind := 'xp'; me.boost_mult := (p ->> 'boost_mult')::integer;
+    me.boost_until := least((p ->> 'boost_until')::timestamptz, now() + interval '1 hour');
+  end if;
+
+  -- Whatever the moved numbers already earned is marked as done; its coins are part of the moved coins.
+  me.achievements := array(
+    select unnest(me.achievements)
+    union
+    select a.id from public.achievement_rules a where case a.metric
+      when 'games'       then cardinality(me.games_played) >= a.goal
+      when 'minutes'     then me.play_minutes >= a.goal
+      when 'checkins'    then me.checkin_total >= a.goal
+      when 'level'       then me.level >= a.goal
+      when 'backgrounds' then cardinality(me.owned_backgrounds) >= a.goal
+      when 'manual'      then a.id = any (public.guest_list(p, 'achievements'))
+      else false end);
+
+  me := public.save_player(me);
+  update public.profiles set guest_imported_at = now(), equipped_background = coalesce(equip, equipped_background),
+         display_name = coalesce(nullif(pname, ''), display_name)
+   where id = me.id returning * into me;
+  return me;
+end $$;
+
+revoke execute on function public.guest_int(jsonb, text, integer), public.guest_list(jsonb, text), public.import_guest(jsonb)
+  from public, anon, authenticated;
+grant execute on function public.import_guest(jsonb) to authenticated;
+
 -- ---------- Live balance updates ----------
 do $$
 begin

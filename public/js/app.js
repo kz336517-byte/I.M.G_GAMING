@@ -536,7 +536,12 @@
   }
 
   // ---------- Start ----------
-  function onChange() { renderAccount(); renderStore(); announce(); }
+  function onChange() {
+    const moved = Account.takeMoved();
+    if (moved) seen = null;   // moved achievements are not new ones
+    renderAccount(); renderStore(); announce();
+    if (moved) toast(t('guestMoved'));
+  }
   async function onAuth(event, changed) {
     if (event === 'PASSWORD_RECOVERY') { openDialog('profile'); $('newPassForm').hidden = false; return; }
     if (!changed || !started) return;
