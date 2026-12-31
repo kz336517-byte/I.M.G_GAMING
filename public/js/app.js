@@ -545,8 +545,12 @@
     if (Account.user) message('');
     await catchUp();
   }
+  // A failed Google sign-in comes back with the reason in the address bar. Show it instead of staying silent.
+  const authFailed = /[?#&]error_description=/.test(location.search + location.hash);
+  if (authFailed) history.replaceState(null, '', location.pathname);
   render();
   go(location.hash.slice(1));
+  if (authFailed) { openDialog('profile'); message(t('googleFailed'), true); }
   Account.init(onChange, onAuth).then(async () => {
     started = true;
     render();
